@@ -596,7 +596,7 @@ function pintarCarrito() {
   const ul = $('carrito');
   if (!S.carrito.length) { ul.innerHTML = `<li class="vacio">Busca o escanea productos para agregarlos.</li>`; }
   else ul.innerHTML = S.carrito.map((x, i) => `<li>
-      <div class="crece"><b>${esc(x.nombre)}</b><div class="suave">${esc(x.codigo)} · ${dinero(x.precio)} c/u</div><div><b>${dinero(x.precio * x.cantidad)}</b></div></div>
+      <div class="crece"><b>${esc(x.nombre)}</b><div class="suave">${esc(x.codigo)} · ${dinero(x.precio)} c/u · <b style="color:var(--texto)">Total ${dinero(x.precio * x.cantidad)}</b></div></div>
       <div class="cant"><button type="button" data-menos="${i}">−</button><input type="number" min="0" inputmode="numeric" value="${x.cantidad}" data-cant="${i}"><button type="button" data-mas="${i}">+</button></div>
     </li>`).join('');
   const total = S.carrito.reduce((s, x) => s + x.precio * x.cantidad, 0);
