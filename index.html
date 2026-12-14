@@ -126,14 +126,17 @@
   <form class="tarjetaLogin" id="formLogin" autocomplete="off">
     <img id="logoLogin" class="logo oculto" alt="">
     <h1 id="tituloLogin">Ventas</h1>
-    <p class="sub">Escribe tu nombre y la clave del día</p>
+    <p class="sub" id="subLogin">Escribe la clave para entrar</p>
 
-    <label for="vendedorLista" id="lblVendedor">Tu nombre</label>
-    <select id="vendedorLista" class="oculto"></select>
-    <input id="vendedorTexto" placeholder="Ej: Ana" maxlength="60" autocomplete="name">
+    <div id="pasoClave">
+      <input id="claveLogin" class="clave" type="password" inputmode="numeric" placeholder="Clave" autocomplete="off" aria-label="Clave">
+    </div>
 
-    <label for="claveLogin">Clave</label>
-    <input id="claveLogin" class="clave" type="password" inputmode="numeric" placeholder="••••••" autocomplete="off">
+    <div id="pasoNombre" class="oculto">
+      <select id="vendedorLista" class="oculto" aria-label="Tu nombre"></select>
+      <input id="vendedorTexto" placeholder="Ej: Ana" maxlength="60" autocomplete="name" aria-label="Tu nombre">
+      <p class="sub" style="margin:8px 0 0">Solo te lo preguntamos esta vez en este teléfono.</p>
+    </div>
 
     <div style="height:16px"></div>
     <button class="btn primario ancho grande" id="btnEntrar" type="submit">Entrar</button>
@@ -311,17 +314,31 @@ async function api(action, datos, opciones) {
 }
 
 /* ======================= ENTRADA ======================= */
+/* La entrada muestra SOLO la clave. El nombre se pregunta una sola vez por teléfono. */
+let claveGuardada = '';
 function prepararLogin() {
-  const neg = leer(K_NEGOCIO, {});
-  pintarNegocio(neg);
-  const lista = neg.vendedores || [];
-  const ultimo = leer(K_ULTIMO, '');
+  pintarNegocio(leer(K_NEGOCIO, {}));
+  mostrarPasoClave();
+}
+function mostrarPasoClave() {
+  claveGuardada = '';
+  $('pasoClave').classList.remove('oculto'); $('pasoNombre').classList.add('oculto');
+  $('subLogin').textContent = 'Escribe la clave para entrar';
+  $('btnEntrar').textContent = 'Entrar';
+  setTimeout(() => $('claveLogin').focus(), 50);
+}
+function mostrarPasoNombre() {
+  const lista = (leer(K_NEGOCIO, {}).vendedores) || [];
   if (lista.length) {
-    $('vendedorLista').innerHTML = '<option value="">— Elige tu nombre —</option>' + lista.map(v => `<option${v === ultimo ? ' selected' : ''}>${esc(v)}</option>`).join('');
+    $('vendedorLista').innerHTML = '<option value="">— Elige tu nombre —</option>' + lista.map(v => `<option>${esc(v)}</option>`).join('');
     $('vendedorLista').classList.remove('oculto'); $('vendedorTexto').classList.add('oculto');
   } else {
-    $('vendedorTexto').value = ultimo;
+    $('vendedorLista').classList.add('oculto'); $('vendedorTexto').classList.remove('oculto'); $('vendedorTexto').value = '';
   }
+  $('pasoClave').classList.add('oculto'); $('pasoNombre').classList.remove('oculto');
+  $('subLogin').textContent = '¿Cómo te llamas?';
+  $('btnEntrar').textContent = 'Continuar';
+  setTimeout(() => (lista.length ? $('vendedorLista') : $('vendedorTexto')).focus(), 50);
 }
 function pintarNegocio(neg) {
   const nombre = (neg && neg.nombre) || 'Ventas';
@@ -331,15 +348,27 @@ function pintarNegocio(neg) {
 
 $('formLogin').addEventListener('submit', async ev => {
   ev.preventDefault();
-  const vendedor = ($('vendedorLista').classList.contains('oculto') ? $('vendedorTexto').value : $('vendedorLista').value).trim();
-  const clave = $('claveLogin').value.trim();
   $('errLogin').textContent = '';
-  if (!vendedor) return ($('errLogin').textContent = 'Escribe o elige tu nombre');
-  if (!clave) return ($('errLogin').textContent = 'Escribe la clave');
+  const enNombre = !$('pasoNombre').classList.contains('oculto');
+  let vendedor = leer(K_ULTIMO, '');
+  let clave = $('claveLogin').value.trim();
+  if (enNombre) {
+    vendedor = ($('vendedorLista').classList.contains('oculto') ? $('vendedorTexto').value : $('vendedorLista').value).trim();
+    clave = claveGuardada;
+    if (!vendedor) return ($('errLogin').textContent = 'Escribe o elige tu nombre');
+  } else {
+    if (!clave) return ($('errLogin').textContent = 'Escribe la clave');
+    if (!vendedor) { claveGuardada = clave; $('claveLogin').value = ''; mostrarPasoNombre(); return; }
+  }
+  const textoBoton = $('btnEntrar').textContent;
   $('btnEntrar').disabled = true; $('btnEntrar').textContent = 'Entrando…';
   const r = await api('login', { vendedor: vendedor, clave: clave });
-  $('btnEntrar').disabled = false; $('btnEntrar').textContent = 'Entrar';
-  if (!r.ok) { $('errLogin').textContent = r.error || 'No se pudo entrar'; $('claveLogin').value = ''; return; }
+  $('btnEntrar').disabled = false; $('btnEntrar').textContent = textoBoton;
+  if (!r.ok) {
+    const msg = r.error || 'No se pudo entrar';
+    $('claveLogin').value = ''; mostrarPasoClave(); $('errLogin').textContent = msg; return;
+  }
+  claveGuardada = '';
   guardar(K_ULTIMO, vendedor); guardar(K_NEGOCIO, r.negocio || {});
   guardar(K_SESION, { token: r.token, vendedor: r.vendedor, negocio: r.negocio, fecha: hoy() });
   $('claveLogin').value = '';
@@ -383,8 +412,10 @@ function cerrarSesion(porVencimiento) {
 }
 $('btnSalir').addEventListener('click', () => {
   ventana(`<h3>¿Salir?</h3><p class="suave">El pedido que estás armando se queda guardado en este teléfono.</p>
-    <div class="botones"><button class="btn gris" data-cerrar type="button">No</button><button class="btn primario" id="siSalir" type="button">Sí, salir</button></div>`);
+    <div class="botones"><button class="btn gris" data-cerrar type="button">No</button><button class="btn primario" id="siSalir" type="button">Sí, salir</button></div>
+    <button class="btn ancho gris" id="cambiarVendedor" type="button" style="margin-top:10px">Salir y cambiar de vendedor (otra persona usará este teléfono)</button>`);
   $('siSalir').onclick = () => cerrarSesion(false);
+  $('cambiarVendedor').onclick = () => { borrar(K_ULTIMO); borrar(K_CARRITO); S.carrito = []; S.cliente = null; cerrarSesion(false); };
 });
 
 /* ======================= NAVEGACIÓN ======================= */
