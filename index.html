@@ -142,7 +142,7 @@
     <button class="btn primario ancho grande" id="btnEntrar" type="submit">Entrar</button>
     <div class="error" id="errLogin"></div>
     <p class="sub" id="ayudaInstalar" style="margin-top:14px;margin-bottom:0"></p>
-    <button class="btn ancho oculto" id="btnInstalar" type="button">📲 Instalar en este teléfono</button>
+    <button class="btn ancho oculto" id="btnInstalar" type="button">📲 Instalar como aplicación</button>
   </form>
 </section>
 
@@ -872,14 +872,13 @@ function editarProducto(p) {
 
 /* ======================= INSTALAR EN EL TELÉFONO ======================= */
 let invitacion = null;
-const esMovil = /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent);
-$('btnInstalar').textContent = esMovil ? '📲 Instalar en este teléfono' : '💻 Instalar en este computador';
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); invitacion = e; $('btnInstalar').classList.remove('oculto'); $('ayudaInstalar').textContent = ''; });
 $('btnInstalar').addEventListener('click', async () => { if (!invitacion) return; invitacion.prompt(); await invitacion.userChoice; invitacion = null; $('btnInstalar').classList.add('oculto'); });
 (function ayudaInstalar() {
   const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   if (instalada) return;
-  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) $('ayudaInstalar').textContent = 'Tip: en iPhone toca Compartir ⬆️ y luego "Agregar a inicio" para tenerla como app.';
+  const esApple = /iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  if (esApple) $('ayudaInstalar').textContent = 'Tip: en iPhone o iPad toca Compartir ⬆️ y luego "Agregar a inicio" para tenerla como app.';
 })();
 
 /* ======================= ARRANQUE ======================= */
