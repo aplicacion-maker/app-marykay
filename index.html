@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b0306a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ventas">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Ventas · Facturación e inventario</title>
+<style>
+  :root {
+    --rosa: #b0306a; --rosa-2: #d14d8a; --rosa-claro: #fbe9f1;
+    --texto: #1f1a1d; --suave: #6b6168; --borde: #e7dde2; --fondo: #faf7f8;
+    --verde: #1d8a4e; --rojo: #c62828; --ambar: #b26a00; --blanco: #fff;
+    --radio: 14px; --sombra: 0 2px 10px rgba(60,20,40,.08);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--fondo); color: var(--texto); font-size: 16px; }
+  button, input, select, textarea { font: inherit; }
+  .oculto { display: none !important; }
+
+  /* ---------- Entrada ---------- */
+  #pantallaLogin { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px; background: linear-gradient(160deg, var(--rosa) 0%, var(--rosa-2) 100%); }
+  .tarjetaLogin { background: var(--blanco); width: 100%; max-width: 380px; border-radius: 20px; padding: 28px 24px; box-shadow: 0 10px 40px rgba(0,0,0,.2); }
+  .tarjetaLogin h1 { margin: 0 0 4px; font-size: 24px; color: var(--rosa); text-align: center; }
+  .tarjetaLogin p.sub { margin: 0 0 20px; text-align: center; color: var(--suave); font-size: 14px; }
+  .logo { display: block; margin: 0 auto 12px; max-width: 120px; max-height: 80px; }
+
+  label { display: block; font-size: 14px; color: var(--suave); margin: 12px 0 6px; }
+  input, select, textarea { width: 100%; padding: 12px 14px; border: 1.5px solid var(--borde); border-radius: 12px; background: var(--blanco); color: var(--texto); outline: none; }
+  input:focus, select:focus, textarea:focus { border-color: var(--rosa); }
+  input.clave { letter-spacing: 6px; font-size: 22px; text-align: center; }
+
+  .btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 12px; padding: 12px 16px; font-weight: 600; cursor: pointer; background: var(--rosa-claro); color: var(--rosa); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.primario { background: var(--rosa); color: var(--blanco); }
+  .btn.verde { background: var(--verde); color: var(--blanco); }
+  .btn.rojo { background: #fdecec; color: var(--rojo); }
+  .btn.gris { background: #eee; color: var(--texto); }
+  .btn.ancho { width: 100%; }
+  .btn.grande { padding: 16px; font-size: 18px; }
+  .btn.chico { padding: 8px 12px; font-size: 14px; border-radius: 10px; }
+  .error { color: var(--rojo); font-size: 14px; min-height: 20px; margin-top: 10px; text-align: center; }
+
+  /* ---------- App ---------- */
+  #app { min-height: 100%; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  header { position: sticky; top: 0; z-index: 5; background: var(--rosa); color: var(--blanco); padding: 12px 16px; padding-top: calc(12px + env(safe-area-inset-top)); display: flex; align-items: center; gap: 12px; }
+  header .tit { flex: 1; min-width: 0; }
+  header .tit b { display: block; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header .tit small { opacity: .85; font-size: 13px; }
+  header button { background: rgba(255,255,255,.18); color: var(--blanco); border: 0; border-radius: 10px; padding: 8px 12px; font-size: 14px; cursor: pointer; }
+
+  main { max-width: 760px; margin: 0 auto; padding: 16px; }
+  .seccion { display: none; }
+  .seccion.activa { display: block; }
+  h2 { font-size: 20px; margin: 4px 0 14px; }
+  .caja { background: var(--blanco); border-radius: var(--radio); box-shadow: var(--sombra); padding: 14px; margin-bottom: 14px; }
+  .fila { display: flex; gap: 10px; align-items: center; }
+  .fila > * { min-width: 0; }
+  .crece { flex: 1; }
+  .suave { color: var(--suave); font-size: 14px; }
+  .derecha { text-align: right; }
+
+  nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 6; background: var(--blanco); border-top: 1px solid var(--borde); display: flex; padding-bottom: env(safe-area-inset-bottom); }
+  nav button { flex: 1; background: none; border: 0; padding: 8px 2px 10px; color: var(--suave); font-size: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  nav button .ico { font-size: 22px; line-height: 1.1; }
+  nav button.activo { color: var(--rosa); font-weight: 700; }
+  nav .punto { background: var(--rojo); color: #fff; border-radius: 10px; font-size: 11px; padding: 0 6px; margin-left: 2px; }
+
+  /* Listas */
+  .lista { list-style: none; margin: 0; padding: 0; }
+  .lista li { padding: 12px 4px; border-bottom: 1px solid var(--borde); display: flex; gap: 10px; align-items: center; }
+  .lista li:last-child { border-bottom: 0; }
+  .lista li.toca { cursor: pointer; }
+  .lista li.toca:active { background: var(--rosa-claro); }
+  .resultados { max-height: 320px; overflow: auto; margin-top: 8px; }
+  .etq { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 20px; white-space: nowrap; }
+  .etq.borrador { background: #fff3e0; color: var(--ambar); }
+  .etq.confirmada { background: #e6f4ec; color: var(--verde); }
+  .etq.anulada { background: #eee; color: #666; text-decoration: line-through; }
+  .etq.pendiente { background: #fdecec; color: var(--rojo); }
+  .etq.pagada { background: #e6f4ec; color: var(--verde); }
+  .etq.bajo { background: #fdecec; color: var(--rojo); }
+  .etq.ok { background: #e6f4ec; color: var(--verde); }
+  .etq.inactivo { background: #eee; color: #666; }
+
+  /* Carrito */
+  .cant { display: flex; align-items: center; gap: 4px; }
+  .cant button { width: 36px; height: 36px; border-radius: 10px; border: 0; background: var(--rosa-claro); color: var(--rosa); font-size: 20px; font-weight: 700; cursor: pointer; }
+  .cant input { width: 56px; text-align: center; padding: 6px; }
+  .total { display: flex; justify-content: space-between; align-items: center; font-size: 22px; font-weight: 800; padding: 6px 4px 12px; }
+  .total span:last-child { color: var(--rosa); }
+  .vacio { text-align: center; color: var(--suave); padding: 22px 8px; }
+  .chip { display: flex; align-items: center; gap: 10px; background: var(--rosa-claro); border-radius: 12px; padding: 10px 12px; }
+  .chip b { flex: 1; }
+
+  /* Ventanas */
+  .velo { position: fixed; inset: 0; z-index: 20; background: rgba(20,10,15,.55); display: flex; align-items: flex-end; justify-content: center; }
+  .ventana { background: var(--blanco); width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
+  @media (min-width: 700px) { .velo { align-items: center; } .ventana { border-radius: 20px; } }
+  .ventana h3 { margin: 0 0 10px; font-size: 19px; }
+  .botones { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .botones .btn { flex: 1; }
+  table.det { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.det td, table.det th { padding: 8px 4px; border-bottom: 1px solid var(--borde); text-align: left; }
+  table.det td.n, table.det th.n { text-align: right; white-space: nowrap; }
+
+  #camara { width: 100%; border-radius: 12px; background: #000; aspect-ratio: 4/3; object-fit: cover; }
+  #lectorAlt { width: 100%; }
+
+  #aviso { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; background: #222; color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 15px; max-width: 90%; box-shadow: 0 4px 20px rgba(0,0,0,.3); }
+  #aviso.err { background: var(--rojo); }
+  #aviso.ok { background: var(--verde); }
+  #cargando { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 40; background: linear-gradient(90deg, transparent, #fff, transparent); background-size: 200% 100%; animation: barra 1s linear infinite; }
+  @keyframes barra { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+</style>
+</head>
+<body>
+
+<!-- ======================= PANTALLA DE ENTRADA ======================= -->
+<section id="pantallaLogin">
+  <form class="tarjetaLogin" id="formLogin" autocomplete="off">
+    <img id="logoLogin" class="logo oculto" alt="">
+    <h1 id="tituloLogin">Ventas</h1>
+    <p class="sub">Escribe tu nombre y la clave del día</p>
+
+    <label for="vendedorLista" id="lblVendedor">Tu nombre</label>
+    <select id="vendedorLista" class="oculto"></select>
+    <input id="vendedorTexto" placeholder="Ej: Ana" maxlength="60" autocomplete="name">
+
+    <label for="claveLogin">Clave</label>
+    <input id="claveLogin" class="clave" type="password" inputmode="numeric" placeholder="••••••" autocomplete="off">
+
+    <div style="height:16px"></div>
+    <button class="btn primario ancho grande" id="btnEntrar" type="submit">Entrar</button>
+    <div class="error" id="errLogin"></div>
+    <p class="sub" id="ayudaInstalar" style="margin-top:14px;margin-bottom:0"></p>
+    <button class="btn ancho oculto" id="btnInstalar" type="button">📲 Instalar en este teléfono</button>
+  </form>
+</section>
+
+<!-- ======================= APLICACIÓN ======================= -->
+<div id="app" class="oculto">
+  <header>
+    <div class="tit"><b id="nombreNegocio">Ventas</b><small id="quienSoy"></small></div>
+    <button id="btnSalir" type="button">Salir</button>
+  </header>
+
+  <main>
+    <!-- ---------- FACTURA ---------- -->
+    <section class="seccion activa" id="sec-factura">
+      <div class="caja">
+        <label style="margin-top:0">Cliente</label>
+        <div id="clienteElegido" class="chip oculto"><b id="clienteNombre"></b><button class="btn chico gris" id="btnCambiarCliente" type="button">Cambiar</button></div>
+        <div id="clienteBuscar">
+          <div class="fila">
+            <input id="buscaCliente" class="crece" placeholder="Buscar por nombre, documento o celular">
+            <button class="btn" id="btnNuevoCliente" type="button" title="Nuevo cliente">＋ Nuevo</button>
+          </div>
+          <ul class="lista resultados" id="resClientes"></ul>
+        </div>
+      </div>
+
+      <div class="caja">
+        <label style="margin-top:0">Agregar producto</label>
+        <div class="fila">
+          <input id="buscaProducto" class="crece" placeholder="Código o nombre" enterkeyhint="search">
+          <button class="btn primario" id="btnEscanear" type="button" title="Escanear código">📷</button>
+        </div>
+        <ul class="lista resultados" id="resProductos"></ul>
+      </div>
+
+      <div class="caja">
+        <div class="fila"><h2 class="crece" style="margin:0">Pedido</h2><span class="suave" id="cuentaItems"></span></div>
+        <ul class="lista" id="carrito"></ul>
+        <div class="total"><span>TOTAL</span><span id="total">$0</span></div>
+        <div class="fila">
+          <div class="crece"><label>Días de crédito</label><input id="diasCredito" type="number" min="0" max="365" inputmode="numeric"></div>
+        </div>
+        <label>Notas (opcional)</label>
+        <input id="notas" maxlength="300" placeholder="Ej: entregar el sábado">
+        <div class="botones">
+          <button class="btn rojo" id="btnCancelar" type="button">Cancelar</button>
+          <button class="btn primario grande" id="btnEnviar" type="button" style="flex:2">Enviar a caja</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- MIS PEDIDOS ---------- -->
+    <section class="seccion" id="sec-pedidos">
+      <div class="fila"><h2 class="crece">Mis pedidos (7 días)</h2><button class="btn chico" data-recargar="pedidos" type="button">↻ Actualizar</button></div>
+      <div class="caja"><ul class="lista" id="listaPedidos"></ul></div>
+    </section>
+
+    <!-- ---------- CAJA ---------- -->
+    <section class="seccion" id="sec-caja">
+      <div class="fila"><h2 class="crece">Caja · pedidos por confirmar</h2><button class="btn chico" data-recargar="caja" type="button">↻ Actualizar</button></div>
+      <p class="suave" style="margin-top:-6px">Al <b>confirmar</b> se descuenta el inventario. Se actualiza sola cada 30 segundos.</p>
+      <div class="caja"><ul class="lista" id="listaCaja"></ul></div>
+    </section>
+
+    <!-- ---------- HISTORIAL ---------- -->
+    <section class="seccion" id="sec-historial">
+      <h2>Historial</h2>
+      <div class="caja">
+        <div class="fila">
+          <input id="buscaHist" class="crece" placeholder="Número de factura o cliente">
+          <select id="diasHist" style="width:auto">
+            <option value="7">7 días</option>
+            <option value="30" selected>30 días</option>
+            <option value="90">90 días</option>
+            <option value="365">1 año</option>
+          </select>
+        </div>
+        <p class="suave" id="resumenHist" style="margin:10px 0 0"></p>
+      </div>
+      <div class="caja"><ul class="lista" id="listaHist"></ul></div>
+    </section>
+
+    <!-- ---------- PRODUCTOS ---------- -->
+    <section class="seccion" id="sec-productos">
+      <div class="fila"><h2 class="crece">Productos</h2><button class="btn chico primario oculto" id="btnNuevoProducto" type="button">＋ Nuevo</button></div>
+      <div class="caja">
+        <div class="fila">
+          <input id="buscaInv" class="crece" placeholder="Buscar código o nombre">
+          <select id="filtroInv" style="width:auto">
+            <option value="todos">Todos</option>
+            <option value="bajo">Stock bajo</option>
+          </select>
+        </div>
+        <p class="suave" id="resumenInv" style="margin:10px 0 0"></p>
+        <button class="btn chico ancho" id="btnModoAdmin" type="button" style="margin-top:10px">🔒 Modo administrador (editar productos)</button>
+      </div>
+      <div class="caja"><ul class="lista" id="listaInv"></ul></div>
+    </section>
+  </main>
+
+  <nav>
+    <button data-ir="factura" class="activo" type="button"><span class="ico">🧾</span>Factura</button>
+    <button data-ir="pedidos" type="button"><span class="ico">📋</span>Mis pedidos</button>
+    <button data-ir="caja" type="button"><span class="ico">💵</span><span>Caja<span class="punto oculto" id="puntoCaja"></span></span></button>
+    <button data-ir="historial" type="button"><span class="ico">🗂️</span>Historial</button>
+    <button data-ir="productos" type="button"><span class="ico">📦</span>Productos</button>
+  </nav>
+</div>
+
+<div id="ventanas"></div>
+<div id="aviso" class="oculto"></div>
+<div id="cargando" class="oculto"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   CONFIGURACIÓN: dirección del "cerebro" (Apps Script publicado).
+   Si algún día publicas una implementación NUEVA, cambia solo esta línea.
+   ===================================================================== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbzBRnBvjR-qla4G7KW9qvDrfXWKlTmGt2qRec8OSM7ZDVpXxsyyOJi1mU8CfHoPPqaWiQ/exec';
+
+/* Nombres con prefijo propio para no mezclarse con otras apps del mismo GitHub. */
+const K_SESION = 'marykay_sesion', K_ADMIN = 'marykay_admin', K_CARRITO = 'marykay_carrito',
+      K_ULTIMO = 'marykay_ultimo_vendedor', K_NEGOCIO = 'marykay_negocio';
+
+const S = { token: '', vendedor: '', negocio: {}, adminToken: '', productos: [], clientes: [], cliente: null, carrito: [], seccion: 'factura' };
+const $ = id => document.getElementById(id);
+
+/* ---------- utilidades ---------- */
+function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function dinero(n) {
+  try { return new Intl.NumberFormat('es-CO', { style: 'currency', currency: S.negocio.moneda || 'COP', maximumFractionDigits: 0 }).format(n || 0); }
+  catch (e) { return '$' + Math.round(n || 0).toLocaleString('es-CO'); }
+}
+function hoy() { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }); }
+function normal(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+function leer(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
+function guardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function borrar(k) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) {} }
+
+let tAviso;
+function aviso(msg, tipo) {
+  const a = $('aviso');
+  a.textContent = msg; a.className = tipo || '';
+  clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.add('oculto'), tipo === 'err' ? 5000 : 2800);
+}
+function vibrar() { try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} }
+
+/* ---------- conexión con el cerebro ---------- */
+let pendientes = 0;
+async function api(action, datos, opciones) {
+  opciones = opciones || {};
+  const cuerpo = Object.assign({ action: action }, datos || {});
+  if (!('token' in cuerpo) && action !== 'login' && action !== 'loginAdmin') cuerpo.token = opciones.admin ? S.adminToken : S.token;
+  pendientes++; $('cargando').classList.remove('oculto');
+  try {
+    // text/plain evita el permiso previo (CORS) y Apps Script lo lee igual.
+    const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(cuerpo) });
+    const j = await r.json();
+    if (!j.ok && j.sesion) {
+      if (opciones.admin) { S.adminToken = ''; borrar(K_ADMIN); actualizarModoAdmin(); }
+      else { cerrarSesion(true); }
+    }
+    return j;
+  } catch (e) {
+    return { ok: false, error: 'Sin conexión. Revisa el internet e intenta otra vez.' };
+  } finally {
+    if (--pendientes <= 0) { pendientes = 0; $('cargando').classList.add('oculto'); }
+  }
+}
+
+/* ======================= ENTRADA ======================= */
+function prepararLogin() {
+  const neg = leer(K_NEGOCIO, {});
+  pintarNegocio(neg);
+  const lista = neg.vendedores || [];
+  const ultimo = leer(K_ULTIMO, '');
+  if (lista.length) {
+    $('vendedorLista').innerHTML = '<option value="">— Elige tu nombre —</option>' + lista.map(v => `<option${v === ultimo ? ' selected' : ''}>${esc(v)}</option>`).join('');
+    $('vendedorLista').classList.remove('oculto'); $('vendedorTexto').classList.add('oculto');
+  } else {
+    $('vendedorTexto').value = ultimo;
+  }
+}
+function pintarNegocio(neg) {
+  const nombre = (neg && neg.nombre) || 'Ventas';
+  $('tituloLogin').textContent = nombre; $('nombreNegocio').textContent = nombre; document.title = nombre;
+  if (neg && neg.logo) { $('logoLogin').src = neg.logo; $('logoLogin').classList.remove('oculto'); }
+}
+
+$('formLogin').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const vendedor = ($('vendedorLista').classList.contains('oculto') ? $('vendedorTexto').value : $('vendedorLista').value).trim();
+  const clave = $('claveLogin').value.trim();
+  $('errLogin').textContent = '';
+  if (!vendedor) return ($('errLogin').textContent = 'Escribe o elige tu nombre');
+  if (!clave) return ($('errLogin').textContent = 'Escribe la clave');
+  $('btnEntrar').disabled = true; $('btnEntrar').textContent = 'Entrando…';
+  const r = await api('login', { vendedor: vendedor, clave: clave });
+  $('btnEntrar').disabled = false; $('btnEntrar').textContent = 'Entrar';
+  if (!r.ok) { $('errLogin').textContent = r.error || 'No se pudo entrar'; $('claveLogin').value = ''; return; }
+  guardar(K_ULTIMO, vendedor); guardar(K_NEGOCIO, r.negocio || {});
+  guardar(K_SESION, { token: r.token, vendedor: r.vendedor, negocio: r.negocio, fecha: hoy() });
+  $('claveLogin').value = '';
+  iniciarApp({ token: r.token, vendedor: r.vendedor, negocio: r.negocio });
+});
+
+function iniciarApp(ses) {
+  S.token = ses.token; S.vendedor = ses.vendedor; S.negocio = ses.negocio || {};
+  const adm = (() => { try { return JSON.parse(sessionStorage.getItem(K_ADMIN) || 'null'); } catch (e) { return null; } })();
+  S.adminToken = adm && adm.fecha === hoy() ? adm.token : '';
+  pintarNegocio(S.negocio);
+  $('quienSoy').textContent = 'Vendedor: ' + S.vendedor;
+  $('pantallaLogin').classList.add('oculto'); $('app').classList.remove('oculto');
+  const c = leer(K_CARRITO, null);
+  if (c) { S.carrito = c.items || []; S.cliente = c.cliente || null; }
+  $('diasCredito').value = S.negocio.diasCredito || 15;
+  pintarCliente(); pintarCarrito(); actualizarModoAdmin();
+  cargarDatos();
+  ir('factura');
+}
+
+async function cargarDatos() {
+  const [p, c] = await Promise.all([api('productos', {}, S.adminToken ? { admin: true, token: S.adminToken } : {}), api('clientes')]);
+  if (p.ok) S.productos = p.productos;
+  if (c.ok) S.clientes = c.clientes;
+  if (!p.ok && !p.sesion) aviso(p.error, 'err');
+  buscarProductos(); buscarClientes(); if (S.seccion === 'productos') pintarInventario();
+}
+async function recargarProductos() {
+  const p = await api('productos', S.adminToken ? { token: S.adminToken } : {}, S.adminToken ? { admin: true } : {});
+  if (p.ok) S.productos = p.productos;
+}
+
+function cerrarSesion(porVencimiento) {
+  borrar(K_SESION); borrar(K_ADMIN);
+  S.token = ''; S.adminToken = '';
+  detenerCaja(); cerrarVentana();
+  $('app').classList.add('oculto'); $('pantallaLogin').classList.remove('oculto');
+  prepararLogin();
+  $('errLogin').textContent = porVencimiento ? 'Tu sesión terminó. Escribe la clave otra vez.' : '';
+}
+$('btnSalir').addEventListener('click', () => {
+  ventana(`<h3>¿Salir?</h3><p class="suave">El pedido que estás armando se queda guardado en este teléfono.</p>
+    <div class="botones"><button class="btn gris" data-cerrar type="button">No</button><button class="btn primario" id="siSalir" type="button">Sí, salir</button></div>`);
+  $('siSalir').onclick = () => cerrarSesion(false);
+});
+
+/* ======================= NAVEGACIÓN ======================= */
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => ir(b.dataset.ir)));
+document.querySelectorAll('[data-recargar]').forEach(b => b.addEventListener('click', () => ir(b.dataset.recargar)));
+async function ir(sec) {
+  if (sec === 'caja' && !S.adminToken) {
+    const ok = await pedirAdmin('La caja necesita la clave de administrador.');
+    if (!ok) return;
+  }
+  S.seccion = sec;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('activo', b.dataset.ir === sec));
+  document.querySelectorAll('.seccion').forEach(s => s.classList.toggle('activa', s.id === 'sec-' + sec));
+  window.scrollTo(0, 0);
+  if (sec !== 'caja') detenerCaja();
+  if (sec === 'pedidos') cargarPedidos();
+  if (sec === 'caja') iniciarCaja();
+  if (sec === 'historial') cargarHistorial();
+  if (sec === 'productos') pintarInventario();
+}
+
+/* ======================= VENTANAS ======================= */
+function ventana(html) {
+  $('ventanas').innerHTML = `<div class="velo"><div class="ventana">${html}</div></div>`;
+  const velo = $('ventanas').firstChild;
+  velo.addEventListener('click', e => { if (e.target === velo || e.target.hasAttribute('data-cerrar')) cerrarVentana(); });
+  return velo;
+}
+function cerrarVentana() { detenerCamara(); $('ventanas').innerHTML = ''; }
+
+function pedirAdmin(motivo) {
+  return new Promise(resolve => {
+    ventana(`<h3>🔒 Clave de administrador</h3><p class="suave">${esc(motivo)}</p>
+      <input id="claveAdmin" class="clave" type="password" inputmode="numeric" placeholder="••••••" autocomplete="off">
+      <div class="error" id="errAdmin"></div>
+      <div class="botones"><button class="btn gris" data-cerrar type="button">Cancelar</button><button class="btn primario" id="okAdmin" type="button">Entrar</button></div>`);
+    let listo = false;
+    const fin = v => { if (!listo) { listo = true; resolve(v); } };
+    const obs = new MutationObserver(() => { if (!$('claveAdmin')) { obs.disconnect(); fin(!!S.adminToken); } });
+    obs.observe($('ventanas'), { childList: true });
+    const enviar = async () => {
+      const clave = $('claveAdmin').value.trim();
+      if (!clave) return;
+      $('okAdmin').disabled = true;
+      const r = await api('loginAdmin', { clave: clave });
+      if (!$('okAdmin')) return;
+      $('okAdmin').disabled = false;
+      if (!r.ok) { $('errAdmin').textContent = r.error; $('claveAdmin').value = ''; return; }
+      S.adminToken = r.token;
+      try { sessionStorage.setItem(K_ADMIN, JSON.stringify({ token: r.token, fecha: hoy() })); } catch (e) {}
+      actualizarModoAdmin();
+      recargarProductos().then(() => { if (S.seccion === 'productos') pintarInventario(); });
+      cerrarVentana();
+    };
+    $('okAdmin').onclick = enviar;
+    $('claveAdmin').addEventListener('keydown', e => { if (e.key === 'Enter') enviar(); });
+    setTimeout(() => $('claveAdmin') && $('claveAdmin').focus(), 50);
+  });
+}
+function actualizarModoAdmin() {
+  const a = !!S.adminToken;
+  $('btnNuevoProducto').classList.toggle('oculto', !a);
+  $('btnModoAdmin').textContent = a ? '🔓 Modo administrador activo · Salir de este modo' : '🔒 Modo administrador (editar productos)';
+}
+$('btnModoAdmin').addEventListener('click', async () => {
+  if (S.adminToken) {
+    S.adminToken = ''; borrar(K_ADMIN); actualizarModoAdmin();
+    await recargarProductos(); pintarInventario(); aviso('Saliste del modo administrador');
+  } else if (await pedirAdmin('Para crear o editar productos y ajustar el inventario.')) {
+    aviso('Modo administrador activo', 'ok');
+  }
+});
+
+/* ======================= CLIENTES ======================= */
+function buscarClientes() {
+  const q = normal($('buscaCliente').value).trim();
+  const res = $('resClientes');
+  if (!q) { res.innerHTML = ''; return; }
+  const qd = q.replace(/\D/g, '');
+  const encontrados = S.clientes.filter(c => normal(c.nombre).includes(q) || (qd && (c.documento.includes(qd) || c.telefono.includes(qd)))).slice(0, 30);
+  res.innerHTML = encontrados.length
+    ? encontrados.map(c => `<li class="toca" data-id="${esc(c.id)}"><div class="crece"><b>${esc(c.nombre)}</b><div class="suave">${esc(c.telefono)}${c.documento ? ' · ' + esc(c.documento) : ''}</div></div></li>`).join('')
+    : `<li><div class="crece suave">No aparece. Toca <b>＋ Nuevo</b> para crearlo.</div></li>`;
+}
+$('buscaCliente').addEventListener('input', buscarClientes);
+$('resClientes').addEventListener('click', e => {
+  const li = e.target.closest('li[data-id]'); if (!li) return;
+  elegirCliente(S.clientes.find(c => c.id === li.dataset.id));
+});
+function elegirCliente(c) {
+  S.cliente = c ? { id: c.id, nombre: c.nombre, telefono: c.telefono } : null;
+  $('buscaCliente').value = ''; $('resClientes').innerHTML = '';
+  pintarCliente(); guardarCarrito();
+}
+function pintarCliente() {
+  const hay = !!S.cliente;
+  $('clienteElegido').classList.toggle('oculto', !hay); $('clienteBuscar').classList.toggle('oculto', hay);
+  if (hay) $('clienteNombre').textContent = S.cliente.nombre;
+}
+$('btnCambiarCliente').addEventListener('click', () => { elegirCliente(null); $('buscaCliente').focus(); });
+$('btnNuevoCliente').addEventListener('click', () => {
+  const sugerido = $('buscaCliente').value.trim();
+  const esNumero = /^\d{7,}$/.test(sugerido);
+  ventana(`<h3>Nuevo cliente</h3>
+    <label>Nombre completo *</label><input id="ncNombre" maxlength="80" value="${esNumero ? '' : esc(sugerido)}">
+    <label>Celular (WhatsApp) *</label><input id="ncTel" inputmode="tel" placeholder="3001234567" value="${esNumero ? esc(sugerido) : ''}">
+    <label>Documento</label><input id="ncDoc" inputmode="numeric">
+    <label>Correo</label><input id="ncCorreo" type="email" inputmode="email">
+    <label>Dirección</label><input id="ncDir" maxlength="120">
+    <div class="error" id="errNc"></div>
+    <div class="botones"><button class="btn gris" data-cerrar type="button">Cancelar</button><button class="btn primario" id="okNc" type="button">Guardar cliente</button></div>`);
+  $('ncNombre').focus();
+  $('okNc').onclick = async () => {
+    const cliente = { nombre: $('ncNombre').value.trim(), telefono: $('ncTel').value.trim(), documento: $('ncDoc').value.trim(), correo: $('ncCorreo').value.trim(), direccion: $('ncDir').value.trim() };
+    if (!cliente.nombre) return ($('errNc').textContent = 'Escribe el nombre');
+    $('okNc').disabled = true;
+    const r = await api('crearCliente', { cliente: cliente });
+    if (!$('okNc')) return;
+    $('okNc').disabled = false;
+    if (!r.ok) return ($('errNc').textContent = r.error);
+    const nuevo = Object.assign({ documento: cliente.documento, correo: cliente.correo, direccion: cliente.direccion }, r.cliente);
+    S.clientes.push(nuevo); elegirCliente(nuevo); cerrarVentana(); aviso('Cliente guardado', 'ok');
+  };
+});
+
+/* ======================= PRODUCTOS EN LA FACTURA ======================= */
+function filtrarProductos(q, soloActivos) {
+  q = normal(q).trim();
+  let lista = soloActivos ? S.productos.filter(p => p.activo) : S.productos;
+  if (!q) return lista;
+  const palabras = q.split(/\s+/);
+  return lista.filter(p => { const t = normal(p.codigo + ' ' + p.nombre + ' ' + p.categoria); return palabras.every(w => t.includes(w)); });
+}
+function buscarProductos() {
+  const q = $('buscaProducto').value;
+  const res = $('resProductos');
+  if (!q.trim()) { res.innerHTML = ''; return; }
+  const lista = filtrarProductos(q, true).slice(0, 40);
+  res.innerHTML = lista.length
+    ? lista.map(p => `<li class="toca" data-id="${esc(p.id)}"><div class="crece"><b>${esc(p.nombre)}</b><div class="suave">${esc(p.codigo)} · ${dinero(p.precio)}</div></div><span class="etq ${p.stock > 0 ? (p.stock <= p.minimo ? 'bajo' : 'ok') : 'bajo'}">${p.stock > 0 ? 'Hay ' + p.stock : 'Agotado'}</span></li>`).join('')
+    : `<li><div class="crece suave">Ningún producto coincide.</div></li>`;
+}
+$('buscaProducto').addEventListener('input', buscarProductos);
+$('buscaProducto').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const q = $('buscaProducto').value.trim();
+  const exacto = S.productos.find(p => p.activo && p.codigo.toLowerCase() === q.toLowerCase());
+  const lista = exacto ? [exacto] : filtrarProductos(q, true);
+  if (lista.length === 1) { agregar(lista[0]); $('buscaProducto').value = ''; buscarProductos(); }
+});
+$('resProductos').addEventListener('click', e => {
+  const li = e.target.closest('li[data-id]'); if (!li) return;
+  agregar(S.productos.find(p => p.id === li.dataset.id));
+  $('buscaProducto').value = ''; buscarProductos();
+});
+
+function agregar(p, cant) {
+  if (!p) return;
+  const linea = S.carrito.find(x => x.id === p.id);
+  const nueva = (linea ? linea.cantidad : 0) + (cant || 1);
+  if (nueva > p.stock) { aviso(p.stock > 0 ? `Solo hay ${p.stock} de ${p.nombre}` : `${p.nombre} está agotado`, 'err'); return; }
+  if (linea) linea.cantidad = nueva;
+  else S.carrito.push({ id: p.id, codigo: p.codigo, nombre: p.nombre, precio: p.precio, cantidad: nueva });
+  vibrar(); aviso('➕ ' + p.nombre); pintarCarrito(); guardarCarrito();
+}
+function pintarCarrito() {
+  const ul = $('carrito');
+  if (!S.carrito.length) { ul.innerHTML = `<li class="vacio">Busca o escanea productos para agregarlos.</li>`; }
+  else ul.innerHTML = S.carrito.map((x, i) => `<li>
+      <div class="crece"><b>${esc(x.nombre)}</b><div class="suave">${esc(x.codigo)} · ${dinero(x.precio)} c/u</div><div><b>${dinero(x.precio * x.cantidad)}</b></div></div>
+      <div class="cant"><button type="button" data-menos="${i}">−</button><input type="number" min="0" inputmode="numeric" value="${x.cantidad}" data-cant="${i}"><button type="button" data-mas="${i}">+</button></div>
+    </li>`).join('');
+  const total = S.carrito.reduce((s, x) => s + x.precio * x.cantidad, 0);
+  const unidades = S.carrito.reduce((s, x) => s + x.cantidad, 0);
+  $('total').textContent = dinero(total);
+  $('cuentaItems').textContent = unidades ? unidades + (unidades === 1 ? ' unidad' : ' unidades') : '';
+}
+function cambiarCantidad(i, nueva) {
+  const x = S.carrito[i]; if (!x) return;
+  const p = S.productos.find(p => p.id === x.id);
+  nueva = Math.max(0, Math.floor(Number(nueva) || 0));
+  if (p && nueva > p.stock) { aviso(`Solo hay ${p.stock} de ${x.nombre}`, 'err'); nueva = p.stock; }
+  if (nueva === 0) S.carrito.splice(i, 1); else x.cantidad = nueva;
+  pintarCarrito(); guardarCarrito();
+}
+$('carrito').addEventListener('click', e => {
+  const t = e.target;
+  if (t.dataset.mas != null) cambiarCantidad(+t.dataset.mas, S.carrito[+t.dataset.mas].cantidad + 1);
+  if (t.dataset.menos != null) cambiarCantidad(+t.dataset.menos, S.carrito[+t.dataset.menos].cantidad - 1);
+});
+$('carrito').addEventListener('change', e => { if (e.target.dataset.cant != null) cambiarCantidad(+e.target.dataset.cant, e.target.value); });
+function guardarCarrito() { guardar(K_CARRITO, { items: S.carrito, cliente: S.cliente }); }
+function limpiarPedido() { S.carrito = []; S.cliente = null; $('notas').value = ''; $('diasCredito').value = S.negocio.diasCredito || 15; borrar(K_CARRITO); pintarCarrito(); pintarCliente(); }
+
+$('btnCancelar').addEventListener('click', () => {
+  if (!S.carrito.length && !S.cliente) return;
+  ventana(`<h3>¿Cancelar este pedido?</h3><p class="suave">Se borran los productos y el cliente elegido. No se guarda nada.</p>
+    <div class="botones"><button class="btn gris" data-cerrar type="button">No, seguir</button><button class="btn rojo" id="siCancelar" type="button">Sí, cancelar</button></div>`);
+  $('siCancelar').onclick = () => { limpiarPedido(); cerrarVentana(); aviso('Pedido cancelado'); };
+});
+
+$('btnEnviar').addEventListener('click', () => {
+  if (!S.cliente) { aviso('Primero elige el cliente', 'err'); $('buscaCliente').focus(); return; }
+  if (!S.carrito.length) { aviso('Agrega al menos un producto', 'err'); $('buscaProducto').focus(); return; }
+  const total = S.carrito.reduce((s, x) => s + x.precio * x.cantidad, 0);
+  ventana(`<h3>Enviar a caja</h3>
+    <p><b>${esc(S.cliente.nombre)}</b><br><span class="suave">${S.carrito.length} producto(s) · crédito ${esc($('diasCredito').value || 0)} días</span></p>
+    <div class="total"><span>TOTAL</span><span>${dinero(total)}</span></div>
+    <div class="error" id="errEnviar"></div>
+    <div class="botones"><button class="btn gris" data-cerrar type="button">Revisar</button><button class="btn primario grande" id="siEnviar" type="button">Sí, enviar</button></div>`);
+  $('siEnviar').onclick = enviarPedido;
+});
+async function enviarPedido() {
+  $('siEnviar').disabled = true; $('siEnviar').textContent = 'Enviando…';
+  const r = await api('crearPedido', {
+    idCliente: S.cliente.id, diasCredito: Number($('diasCredito').value) || 0, notas: $('notas').value.trim(),
+    items: S.carrito.map(x => ({ id: x.id, cantidad: x.cantidad }))
+  });
+  if (!$('siEnviar')) return;
+  if (!r.ok) { $('siEnviar').disabled = false; $('siEnviar').textContent = 'Sí, enviar'; $('errEnviar').textContent = r.error; recargarProductos().then(buscarProductos); return; }
+  const cliente = S.cliente;
+  limpiarPedido();
+  const tel = String(cliente.telefono || '').replace(/\D/g, '');
+  const texto = `Hola ${cliente.nombre}, tu pedido ${r.numero} por ${dinero(r.total)} quedó registrado. ¡Gracias por tu compra!` + (S.negocio.nombre ? `\n${S.negocio.nombre}` : '');
+  ventana(`<div style="text-align:center"><div style="font-size:54px">✅</div><h3>Pedido enviado a caja</h3>
+    <p style="font-size:22px;margin:6px 0"><b>${esc(r.numero)}</b></p><p class="suave">${esc(cliente.nombre)} · ${dinero(r.total)}</p></div>
+    <div class="botones">${tel ? `<a class="btn verde" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(texto)}">💬 Avisar por WhatsApp</a>` : ''}
+    <button class="btn primario" data-cerrar type="button">Nueva factura</button></div>`);
+}
+
+/* ======================= ESCÁNER DE CÓDIGOS ======================= */
+let flujo = null, lectorAlt = null, bucle = null;
+$('btnEscanear').addEventListener('click', abrirEscaner);
+async function abrirEscaner() {
+  ventana(`<h3>📷 Apunta al código de barras</h3>
+    <video id="camara" playsinline muted class="oculto"></video><div id="lectorAlt"></div>
+    <p class="suave" id="estadoCam">Abriendo la cámara…</p>
+    <div class="botones"><button class="btn gris" data-cerrar type="button">Cerrar</button></div>`);
+  const alLeer = codigo => {
+    const p = S.productos.find(x => x.activo && x.codigo.trim().toLowerCase() === String(codigo).trim().toLowerCase());
+    if (p) { agregar(p); cerrarVentana(); }
+    else { cerrarVentana(); $('buscaProducto').value = codigo; buscarProductos(); aviso('Código ' + codigo + ' no está en productos', 'err'); }
+  };
+  try {
+    if ('BarcodeDetector' in window) {
+      const detector = new BarcodeDetector();
+      flujo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      const v = $('camara'); if (!v) return detenerCamara();
+      v.srcObject = flujo; v.classList.remove('oculto'); await v.play();
+      $('estadoCam').textContent = 'Buscando código…';
+      const mirar = async () => {
+        if (!flujo) return;
+        try { const c = await detector.detect(v); if (c.length) return alLeer(c[0].rawValue); } catch (e) {}
+        bucle = setTimeout(mirar, 200);
+      };
+      mirar();
+    } else {
+      $('estadoCam').textContent = 'Cargando lector…';
+      if (!window.Html5Qrcode) await cargarScript('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js');
+      if (!$('lectorAlt')) return;
+      lectorAlt = new Html5Qrcode('lectorAlt');
+      await lectorAlt.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 260, height: 140 } }, txt => alLeer(txt), () => {});
+      $('estadoCam').textContent = 'Buscando código…';
+    }
+  } catch (e) {
+    if ($('estadoCam')) $('estadoCam').textContent = 'No se pudo abrir la cámara. Revisa el permiso de cámara del navegador, o escribe el código a mano.';
+  }
+}
+function detenerCamara() {
+  clearTimeout(bucle);
+  if (flujo) { flujo.getTracks().forEach(t => t.stop()); flujo = null; }
+  if (lectorAlt) { const l = lectorAlt; lectorAlt = null; l.stop().catch(() => {}).finally(() => { try { l.clear(); } catch (e) {} }); }
+}
+function cargarScript(src) {
+  return new Promise((ok, mal) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
+}
+
+/* ======================= LISTAS DE FACTURAS ======================= */
+function etiquetaEstado(f) {
+  const e = f.estado === 'Borrador' ? '<span class="etq borrador">En caja</span>'
+          : f.estado === 'Confirmada' ? '<span class="etq confirmada">Confirmada</span>'
+          : `<span class="etq anulada">${esc(f.estado)}</span>`;
+  const p = f.estado === 'Anulada' ? '' : f.pago === 'Pagada' ? ' <span class="etq pagada">Pagada</span>' : ' <span class="etq pendiente">Por cobrar</span>';
+  return e + p;
+}
+function filaFactura(f, conVendedor) {
+  return `<li class="toca" data-id="${esc(f.id)}"><div class="crece"><b>${esc(f.numero)}</b> · ${esc(f.cliente)}
+    <div class="suave">${esc(f.fecha)}${conVendedor ? ' · ' + esc(f.vendedor) : ''}</div><div style="margin-top:4px">${etiquetaEstado(f)}</div></div>
+    <b class="derecha">${dinero(f.total)}</b></li>`;
+}
+async function cargarPedidos() {
+  $('listaPedidos').innerHTML = '<li class="vacio">Cargando…</li>';
+  const r = await api('misPedidos', { dias: 7 });
+  if (!r.ok) { $('listaPedidos').innerHTML = `<li class="vacio">${esc(r.error)}</li>`; return; }
+  $('listaPedidos').innerHTML = r.pedidos.length ? r.pedidos.map(f => filaFactura(f)).join('') : '<li class="vacio">Aún no tienes pedidos esta semana.</li>';
+}
+$('listaPedidos').addEventListener('click', e => { const li = e.target.closest('li[data-id]'); if (li) verFactura(li.dataset.id); });
+
+let tHist;
+async function cargarHistorial() {
+  const usarAdmin = !!S.adminToken;
+  $('listaHist').innerHTML = '<li class="vacio">Cargando…</li>';
+  const r = await api('historial', { dias: Number($('diasHist').value), q: $('buscaHist').value.trim() }, usarAdmin ? { admin: true } : {});
+  if (!r.ok) { $('listaHist').innerHTML = `<li class="vacio">${esc(r.error)}</li>`; return; }
+  const activas = r.facturas.filter(f => f.estado !== 'Anulada');
+  const porCobrar = activas.filter(f => f.pago !== 'Pagada').reduce((s, f) => s + f.total, 0);
+  $('resumenHist').innerHTML = `${r.facturas.length} factura(s)${usarAdmin ? ' de todos los vendedores' : ' tuyas'} · Vendido: <b>${dinero(activas.reduce((s, f) => s + f.total, 0))}</b> · Por cobrar: <b>${dinero(porCobrar)}</b>`;
+  $('listaHist').innerHTML = r.facturas.length ? r.facturas.map(f => filaFactura(f, usarAdmin)).join('') : '<li class="vacio">No hay facturas con ese filtro.</li>';
+}
+$('buscaHist').addEventListener('input', () => { clearTimeout(tHist); tHist = setTimeout(cargarHistorial, 400); });
+$('diasHist').addEventListener('change', cargarHistorial);
+$('listaHist').addEventListener('click', e => { const li = e.target.closest('li[data-id]'); if (li) verFactura(li.dataset.id); });
+
+async function verFactura(id) {
+  ventana('<p class="vacio">Cargando…</p>');
+  const r = await api('detalle', { id: id });
+  if (!$('ventanas').firstChild) return;
+  if (!r.ok) { ventana(`<p class="vacio">${esc(r.error)}</p><div class="botones"><button class="btn gris" data-cerrar type="button">Cerrar</button></div>`); return; }
+  const f = r.factura;
+  const admin = !!S.adminToken;
+  const acciones = [];
+  if (admin && f.estado === 'Borrador') acciones.push('<button class="btn verde" data-acc="confirmar" type="button">✔ Confirmar</button>');
+  if (admin && f.estado === 'Confirmada' && f.pago !== 'Pagada') acciones.push('<button class="btn verde" data-acc="pagada" type="button">💰 Marcar pagada</button>');
+  if (admin && f.estado !== 'Anulada') acciones.push('<button class="btn rojo" data-acc="anular" type="button">Anular</button>');
+  const v = ventana(`<h3>${esc(f.numero)}</h3>
+    <p style="margin:0 0 8px">${etiquetaEstado(f)}</p>
+    <p class="suave" style="margin:0 0 10px">Cliente: <b>${esc(f.cliente)}</b><br>Vendedor: ${esc(f.vendedor)}<br>Fecha: ${esc(f.fecha)} · Vence: ${esc(f.vence)}</p>
+    <table class="det"><tr><th>Producto</th><th class="n">Cant.</th><th class="n">Subtotal</th></tr>
+    ${f.lineas.map(l => `<tr><td>${esc(l.nombre)}<div class="suave">${esc(l.codigo)} · ${dinero(l.precio)}</div></td><td class="n">${l.cantidad}</td><td class="n">${dinero(l.subtotal)}</td></tr>`).join('')}</table>
+    <div class="total" style="margin-top:10px"><span>TOTAL</span><span>${dinero(f.total)}</span></div>
+    <div class="error" id="errFac"></div>
+    <div class="botones">${acciones.join('')}<button class="btn gris" data-cerrar type="button">Cerrar</button></div>`);
+  v.querySelectorAll('[data-acc]').forEach(b => b.addEventListener('click', () => accionFactura(b.dataset.acc, f)));
+}
+
+async function accionFactura(acc, f) {
+  if (acc === 'anular') {
+    ventana(`<h3>Anular ${esc(f.numero)}</h3><p class="suave">${f.estado === 'Confirmada' ? 'Los productos <b>vuelven al inventario</b>.' : 'El pedido sale de la caja.'}</p>
+      <label>Motivo</label><input id="motivo" maxlength="120" placeholder="Ej: el cliente desistió">
+      <div class="error" id="errAn"></div>
+      <div class="botones"><button class="btn gris" data-cerrar type="button">Volver</button><button class="btn rojo" id="siAnular" type="button">Sí, anular</button></div>`);
+    $('siAnular').onclick = async () => {
+      $('siAnular').disabled = true;
+      const r = await api('anular', { id: f.id, motivo: $('motivo').value.trim() }, { admin: true });
+      if (!r.ok) { if ($('errAn')) { $('errAn').textContent = r.error; $('siAnular').disabled = false; } return; }
+      cerrarVentana(); aviso(f.numero + ' anulada', 'ok'); trasCambio();
+    };
+    return;
+  }
+  const boton = document.querySelector(`[data-acc="${acc}"]`); if (boton) boton.disabled = true;
+  const r = await api(acc === 'confirmar' ? 'confirmar' : 'marcarPagada', { id: f.id }, { admin: true });
+  if (!r.ok) { if ($('errFac')) $('errFac').textContent = r.error; if (boton) boton.disabled = false; return; }
+  cerrarVentana(); aviso(acc === 'confirmar' ? f.numero + ' confirmada ✔ inventario descontado' : f.numero + ' marcada como pagada', 'ok');
+  trasCambio();
+}
+function trasCambio() {
+  recargarProductos().then(() => { if (S.seccion === 'productos') pintarInventario(); });
+  if (S.seccion === 'caja') cargarCaja();
+  if (S.seccion === 'historial') cargarHistorial();
+  if (S.seccion === 'pedidos') cargarPedidos();
+}
+
+/* ======================= CAJA ======================= */
+let tCaja;
+function iniciarCaja() { cargarCaja(); clearInterval(tCaja); tCaja = setInterval(() => { if (!document.hidden && !$('ventanas').firstChild) cargarCaja(true); }, 30000); }
+function detenerCaja() { clearInterval(tCaja); }
+async function cargarCaja(silencioso) {
+  if (!silencioso) $('listaCaja').innerHTML = '<li class="vacio">Cargando…</li>';
+  const r = await api('caja', {}, { admin: true });
+  if (!r.ok) { $('listaCaja').innerHTML = `<li class="vacio">${esc(r.error)}</li>`; if (r.sesion) ir('factura'); return; }
+  $('puntoCaja').textContent = r.pedidos.length; $('puntoCaja').classList.toggle('oculto', !r.pedidos.length);
+  $('listaCaja').innerHTML = r.pedidos.length
+    ? r.pedidos.map(f => `<li><div class="crece toca" data-ver="${esc(f.id)}"><b>${esc(f.numero)}</b> · ${esc(f.cliente)}<div class="suave">${esc(f.fecha)} · ${esc(f.vendedor)}</div><b>${dinero(f.total)}</b></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><button class="btn chico verde" data-conf="${esc(f.id)}" type="button">✔ Confirmar</button><button class="btn chico gris" data-ver="${esc(f.id)}" type="button">Ver</button></div></li>`).join('')
+    : '<li class="vacio">No hay pedidos esperando. 🎉</li>';
+}
+$('listaCaja').addEventListener('click', async e => {
+  const ver = e.target.closest('[data-ver]'); const conf = e.target.closest('[data-conf]');
+  if (conf) {
+    conf.disabled = true; conf.textContent = '…';
+    const r = await api('confirmar', { id: conf.dataset.conf }, { admin: true });
+    if (!r.ok) { aviso(r.error, 'err'); conf.disabled = false; conf.textContent = '✔ Confirmar'; return; }
+    aviso('Confirmada ✔ inventario descontado', 'ok'); trasCambio();
+  } else if (ver) verFactura(ver.dataset.ver);
+});
+
+/* ======================= INVENTARIO ======================= */
+function pintarInventario() {
+  const admin = !!S.adminToken;
+  let lista = filtrarProductos($('buscaInv').value, !admin);
+  if ($('filtroInv').value === 'bajo') lista = lista.filter(p => p.stock <= p.minimo);
+  const bajos = S.productos.filter(p => p.activo && p.stock <= p.minimo).length;
+  $('resumenInv').innerHTML = `${S.productos.length} producto(s) · <b style="color:var(--rojo)">${bajos}</b> con stock bajo` + (lista.length > 100 ? ' · mostrando 100, usa el buscador' : '');
+  $('listaInv').innerHTML = lista.length ? lista.slice(0, 100).map(p => `<li${admin ? ' class="toca"' : ''} data-id="${esc(p.id)}">
+      <div class="crece"><b>${esc(p.nombre)}</b><div class="suave">${esc(p.codigo)}${p.categoria ? ' · ' + esc(p.categoria) : ''} · ${dinero(p.precio)}</div></div>
+      ${p.activo ? `<span class="etq ${p.stock <= p.minimo ? 'bajo' : 'ok'}">${p.stock} und</span>` : '<span class="etq inactivo">Inactivo</span>'}</li>`).join('')
+    : '<li class="vacio">No hay productos con ese filtro.</li>';
+}
+$('buscaInv').addEventListener('input', pintarInventario);
+$('filtroInv').addEventListener('change', pintarInventario);
+$('listaInv').addEventListener('click', e => { const li = e.target.closest('li[data-id]'); if (li && S.adminToken) editarProducto(S.productos.find(p => p.id === li.dataset.id)); });
+$('btnNuevoProducto').addEventListener('click', () => editarProducto(null));
+
+function editarProducto(p) {
+  const nuevo = !p; p = p || { codigo: '', nombre: '', categoria: '', precio: '', costo: '', stock: 0, minimo: 0, activo: true };
+  const v = ventana(`<h3>${nuevo ? 'Nuevo producto' : 'Editar producto'}</h3>
+    <div class="fila"><div class="crece"><label>Código *</label><input id="pCod" value="${esc(p.codigo)}"></div><button class="btn" id="pScan" type="button" style="margin-top:28px" title="Escanear">📷</button></div>
+    <label>Nombre *</label><input id="pNom" value="${esc(p.nombre)}">
+    <label>Categoría</label><input id="pCat" value="${esc(p.categoria)}">
+    <div class="fila"><div class="crece"><label>Precio de venta *</label><input id="pPre" type="number" min="0" inputmode="numeric" value="${esc(p.precio)}"></div>
+      <div class="crece"><label>Costo</label><input id="pCos" type="number" min="0" inputmode="numeric" value="${esc(p.costo == null ? '' : p.costo)}"></div></div>
+    <div class="fila">${nuevo ? '<div class="crece"><label>Stock inicial</label><input id="pSto" type="number" min="0" inputmode="numeric" value="0"></div>' : ''}
+      <div class="crece"><label>Stock mínimo (aviso)</label><input id="pMin" type="number" min="0" inputmode="numeric" value="${esc(p.minimo)}"></div></div>
+    ${nuevo ? '' : `<label style="display:flex;gap:10px;align-items:center;color:var(--texto)"><input id="pAct" type="checkbox" style="width:auto" ${p.activo ? 'checked' : ''}> Activo (se puede vender)</label>
+      <div class="caja" style="background:var(--rosa-claro);margin-top:14px"><b>Inventario actual: ${p.stock} und</b>
+      <div class="fila" style="margin-top:8px"><input id="ajCant" type="number" inputmode="numeric" placeholder="+10 ó -2" class="crece"><button class="btn primario" id="ajOk" type="button">Ajustar</button></div>
+      <input id="ajNota" placeholder="Motivo (ej: llegó mercancía, producto dañado)" style="margin-top:8px"></div>`}
+    <div class="error" id="errP"></div>
+    <div class="botones"><button class="btn gris" data-cerrar type="button">Cancelar</button><button class="btn primario" id="pOk" type="button">Guardar</button></div>`);
+  $('pScan').onclick = async () => {
+    if (!('BarcodeDetector' in window)) { aviso('En este teléfono escribe el código a mano', 'err'); return; }
+    try {
+      const det = new BarcodeDetector();
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      const vid = document.createElement('video'); vid.playsInline = true; vid.muted = true; vid.srcObject = s; vid.id = 'camara';
+      $('pCod').parentNode.appendChild(vid); await vid.play(); flujo = s;
+      const mirar = async () => { if (!flujo) return; try { const c = await det.detect(vid); if (c.length) { $('pCod').value = c[0].rawValue; vibrar(); detenerCamara(); vid.remove(); return; } } catch (e) {} bucle = setTimeout(mirar, 200); };
+      mirar();
+    } catch (e) { aviso('No se pudo abrir la cámara', 'err'); }
+  };
+  $('pOk').onclick = async () => {
+    const datos = { id: nuevo ? '' : p.id, codigo: $('pCod').value.trim(), nombre: $('pNom').value.trim(), categoria: $('pCat').value.trim(),
+      precio: Number($('pPre').value), costo: Number($('pCos').value) || 0, minimo: Number($('pMin').value) || 0,
+      stock: nuevo ? Number($('pSto').value) || 0 : undefined, activo: nuevo ? true : $('pAct').checked };
+    $('pOk').disabled = true;
+    const r = await api('guardarProducto', { producto: datos }, { admin: true });
+    if (!$('pOk')) return;
+    $('pOk').disabled = false;
+    if (!r.ok) return ($('errP').textContent = r.error);
+    await recargarProductos(); cerrarVentana(); pintarInventario(); aviso('Producto guardado', 'ok');
+  };
+  if (!nuevo) $('ajOk').onclick = async () => {
+    const cantidad = Math.trunc(Number($('ajCant').value));
+    if (!cantidad) return ($('errP').textContent = 'Escribe cuánto sumar (ej: 10) o restar (ej: -2)');
+    $('ajOk').disabled = true;
+    const r = await api('ajustarStock', { id: p.id, cantidad: cantidad, nota: $('ajNota').value.trim() }, { admin: true });
+    if (!$('ajOk')) return;
+    $('ajOk').disabled = false;
+    if (!r.ok) return ($('errP').textContent = r.error);
+    await recargarProductos(); cerrarVentana(); pintarInventario(); aviso(`Inventario de ${p.nombre}: ${r.stock} und`, 'ok');
+  };
+}
+
+/* ======================= INSTALAR EN EL TELÉFONO ======================= */
+let invitacion = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); invitacion = e; $('btnInstalar').classList.remove('oculto'); $('ayudaInstalar').textContent = ''; });
+$('btnInstalar').addEventListener('click', async () => { if (!invitacion) return; invitacion.prompt(); await invitacion.userChoice; invitacion = null; $('btnInstalar').classList.add('oculto'); });
+(function ayudaInstalar() {
+  const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (instalada) return;
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) $('ayudaInstalar').textContent = 'Tip: en iPhone toca Compartir ⬆️ y luego "Agregar a inicio" para tenerla como app.';
+})();
+
+/* ======================= ARRANQUE ======================= */
+(function arrancar() {
+  const ses = leer(K_SESION, null);
+  if (ses && ses.token && ses.fecha === hoy()) iniciarApp(ses);
+  else { borrar(K_SESION); prepararLogin(); }
+})();
+</script>
+</body>
+</html>
