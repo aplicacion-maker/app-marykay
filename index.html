@@ -114,6 +114,12 @@
   .filaAgregar input { padding: 12px 10px; }
   .filaAgregar .btn { height: 48px; padding: 0; }
   @media (max-width: 480px) { .filaAgregar { grid-template-columns: 1fr 1fr 52px; } .filaAgregar .campo.busca { grid-column: 1 / -1; } }
+  .filaAgregar input[type=number]::-webkit-inner-spin-button, .filaAgregar input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .filaAgregar input[type=number] { -moz-appearance: textfield; }
+  .calc { margin-top: 4px; font-size: 15px; }
+  .calc b { color: var(--rosa); font-size: 17px; }
+  .totalVivo { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding: 10px 12px; background: var(--rosa-claro); border-radius: 12px; font-size: 15px; }
+  .totalVivo b { color: var(--rosa); font-size: 18px; }
   .especial { color: var(--ambar); font-weight: 700; }
   #camara { width: 100%; border-radius: 12px; background: #000; aspect-ratio: 4/3; object-fit: cover; }
   #lectorAlt { width: 100%; }
@@ -183,6 +189,7 @@
           <button class="btn primario" id="btnEscanear" type="button" title="Escanear código">📷</button>
         </div>
         <ul class="lista resultados" id="resProductos"></ul>
+        <div class="totalVivo"><span>Total del pedido hasta ahora <span class="suave" id="itemsVivo"></span></span><b id="totalVivo">$0</b></div>
       </div>
 
       <div class="caja">
@@ -564,11 +571,21 @@ function buscarProductos() {
   const lista = filtrarProductos(q, true).slice(0, 40);
   res.innerHTML = lista.length
     ? lista.map(p => `<li class="toca" data-id="${esc(p.id)}">
-        <div class="crece"><b>${esc(p.nombre)}</b><div class="suave">${esc(p.codigo)} · ${dinero(p.precio)} · <span class="etq ${p.stock > 0 ? (p.stock <= p.minimo ? 'bajo' : 'ok') : 'bajo'}">${p.stock > 0 ? 'Hay ' + p.stock : 'Agotado'}</span></div></div>
+        <div class="crece"><b>${esc(p.nombre)}</b><div class="suave">${esc(p.codigo)} · ${dinero(p.precio)} · <span class="etq ${p.stock > 0 ? (p.stock <= p.minimo ? 'bajo' : 'ok') : 'bajo'}">${p.stock > 0 ? 'Hay ' + p.stock : 'Agotado'}</span></div>${p.stock > 0 ? `<div class="calc" data-calc="${esc(p.id)}"></div>` : ''}</div>
         ${p.stock > 0 ? '<button class="btn primario chico" type="button" data-agregar>＋ Agregar</button>' : ''}</li>`).join('')
     : `<li><div class="crece suave">Ningún producto coincide.</div></li>`;
+  actualizarCalculo();
 }
 $('buscaProducto').addEventListener('input', buscarProductos);
+function actualizarCalculo() {
+  const cv = leerCantValor();
+  document.querySelectorAll('[data-calc]').forEach(el => {
+    const p = S.productos.find(x => x.id === el.dataset.calc); if (!p) return;
+    const precio = cv.valor || p.precio;
+    el.innerHTML = `${cv.cant} × ${dinero(precio)} = <b>${dinero(precio * cv.cant)}</b>` + (cv.valor && cv.valor !== p.precio ? ` <span class="especial">⚠️ valor especial</span>` : '');
+  });
+}
+['cantAgregar', 'valorAgregar'].forEach(id => $(id).addEventListener('input', actualizarCalculo));
 function leerCantValor() {
   const cant = Math.max(1, Math.floor(Number($('cantAgregar').value) || 1));
   const v = Math.round(Number($('valorAgregar').value) || 0);
@@ -628,6 +645,8 @@ function pintarCarrito() {
   const total = S.carrito.reduce((s, x) => s + x.precio * x.cantidad, 0);
   const unidades = S.carrito.reduce((s, x) => s + x.cantidad, 0);
   $('total').textContent = dinero(total);
+  $('totalVivo').textContent = dinero(total);
+  $('itemsVivo').textContent = unidades ? '(' + unidades + (unidades === 1 ? ' unidad)' : ' unidades)') : '';
   $('cuentaItems').textContent = unidades ? unidades + (unidades === 1 ? ' unidad' : ' unidades') : '';
 }
 function cambiarCantidad(i, nueva) {
